@@ -155,6 +155,11 @@ class TemplateFilterConfig(BaseModel):
     min_align_ratio: float | None = Field(default=0.1, ge=0.0, le=1.0)
 
 
+#: Template release date cutoff of the PDB distillation and validation sets, the
+#: last release date of the PDB snapshot the AlphaFold3 training set was built from
+PDB_TEMPLATE_CUTOFF = date(2021, 9, 30)
+
+
 class TemplateCacheSettings(BaseModel):
     """Per-worker cache of the template selection.
 
@@ -225,10 +230,47 @@ class InferenceMSASettings(MSASettings):
     subsample_main: bool = False
 
 
+class InferenceTemplateCacheSettings(TemplateCacheSettings):
+    """Template cache of an inference run: 512 MiB per dataloader worker.
+
+    Inference reads the same template chains again for every seed and diffusion
+    sample of a query, which training never does.
+    """
+
+    template_chain_cache_max_bytes: int = 512 * 2**20
+
+
 class InferenceTemplateSettings(TemplateSettings):
     """Template settings for inference, also used for validation."""
 
     take_top_k: bool = True
+    cache: InferenceTemplateCacheSettings = InferenceTemplateCacheSettings()
+
+
+class WeightedPDBTemplateSettings(TemplateSettings):
+    """Template settings of the weighted PDB datasets: a template must have been
+    released at least 60 days before the query structure."""
+
+    min_release_date_diff_days: NonNegativeInt | None = 60
+
+
+class ProteinMonomerTemplateSettings(TemplateSettings):
+    """Template settings of the protein monomer distillation set."""
+
+    max_release_date: date | None = date(2018, 4, 30)
+
+
+class DisorderedPDBTemplateSettings(TemplateSettings):
+    """Template settings of the disordered PDB dataset."""
+
+    max_release_date: date | None = PDB_TEMPLATE_CUTOFF
+
+
+class ValidationTemplateSettings(InferenceTemplateSettings):
+    """Template settings of the validation set: the inference settings, with the
+    release date cutoff of the training data."""
+
+    max_release_date: date | None = PDB_TEMPLATE_CUTOFF
 
 
 class CropWeights(BaseModel):
