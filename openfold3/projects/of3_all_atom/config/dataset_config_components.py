@@ -241,7 +241,7 @@ class InferenceTemplateCacheSettings(TemplateCacheSettings):
 
 
 class InferenceTemplateSettings(TemplateSettings):
-    """Template settings for inference, also used for validation."""
+    """Template settings for inference."""
 
     take_top_k: bool = True
     cache: InferenceTemplateCacheSettings = InferenceTemplateCacheSettings()
@@ -266,10 +266,16 @@ class DisorderedPDBTemplateSettings(TemplateSettings):
     max_release_date: date | None = PDB_TEMPLATE_CUTOFF
 
 
-class ValidationTemplateSettings(InferenceTemplateSettings):
-    """Template settings of the validation set: the inference settings, with the
-    release date cutoff of the training data."""
+class ValidationTemplateSettings(TemplateSettings):
+    """Template settings of the validation set: the top hits, as at inference, with
+    the release date cutoff of the training data.
 
+    Not a subclass of :class:`InferenceTemplateSettings`: validation runs inside
+    training, one pass per epoch, so it keeps the training chain cache rather than
+    the much larger one an inference run needs for its repeated reads.
+    """
+
+    take_top_k: bool = True
     max_release_date: date | None = PDB_TEMPLATE_CUTOFF
 
 
